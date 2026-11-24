@@ -142,6 +142,12 @@ def draw_outline(ax, shape, colour=INK, label=None) -> None:
         ax.plot([], [], color=colour, label=label)
 
 
+def draw_name(ax, shape, text) -> None:
+    """*text* written inside *shape*."""
+    point = _lonlat(shape.representative_point()).iloc[0]
+    ax.annotate(text, (point.x, point.y), ha="center", va="center", fontsize=8, fontweight="bold", color=INK, zorder=4)
+
+
 def draw_farm(ax, outline, farm=None, colour=INK, label=None) -> None:
     """A farm's outline and, if given, its OOWL turbines."""
     _lonlat(outline).plot(ax=ax, facecolor=colour, alpha=0.2, edgecolor="none", add_labels=False)
@@ -199,10 +205,16 @@ def draw_curves(turbines: dict) -> None:
     plt.show()
 
 
-def numbers(farms: dict) -> pd.DataFrame:
-    """What ENTSO-E counts per farm. *farms*: name -> (outline, OOWL farm, turbine)."""
-    return pd.DataFrame.from_dict({name: {"turbines": farm.n_turbines, "turbine": turbine.name,
-                                          "MW": farm.n_turbines * turbine.rated_power / 1e6, "km²": outline.area / 1e6,
-                                          "MW/km²": farm.n_turbines * turbine.rated_power / outline.area,
-                                          "spacing [D]": farm.mean_spacing() / turbine.rotor_diameter}
-                                   for name, (outline, farm, turbine) in farms.items()}, orient="index").round(1)
+def numbers(farms: dict, given: dict) -> pd.DataFrame:
+    """What ENTSO-E counts per farm. *farms*: name -> (outline, OOWL farm, turbine), *given*: name -> what the user gave.
+
+    The first column is what the user gave, the others are what came out.
+    """
+    table = pd.DataFrame.from_dict({name: {"turbines": farm.n_turbines, "turbine": turbine.name,
+                                           "MW": farm.n_turbines * turbine.rated_power / 1e6, "km²": outline.area / 1e6,
+                                           "MW/km²": farm.n_turbines * turbine.rated_power / outline.area,
+                                           "spacing [D]": farm.mean_spacing() / turbine.rotor_diameter}
+                                    for name, (outline, farm, turbine) in farms.items()}, orient="index").round(1)
+    table.columns = pd.MultiIndex.from_product([["OOWL works out"], table.columns])
+    table.insert(0, ("you give", ""), pd.Series(given))
+    return table
