@@ -208,13 +208,13 @@ def draw_curves(turbines: dict) -> None:
 def numbers(farms: dict, given: dict) -> pd.DataFrame:
     """What ENTSO-E counts per farm. *farms*: name -> (outline, OOWL farm, turbine), *given*: name -> what the user gave.
 
-    The first column is what the user gave, the others are what came out.
+    The first column is what the user gave, the others are what OOWL worked out. One header row, so the table reads the
+    same in Jupyter, Colab and exported Markdown.
     """
     table = pd.DataFrame.from_dict({name: {"turbines": farm.n_turbines, "turbine": turbine.name,
                                            "MW": farm.n_turbines * turbine.rated_power / 1e6, "km²": outline.area / 1e6,
                                            "MW/km²": farm.n_turbines * turbine.rated_power / outline.area,
                                            "spacing [D]": farm.mean_spacing() / turbine.rotor_diameter}
                                     for name, (outline, farm, turbine) in farms.items()}, orient="index").round(1)
-    table.columns = pd.MultiIndex.from_product([["OOWL works out"], table.columns])
-    table.insert(0, ("you give", ""), pd.Series(given))
+    table.insert(0, "you give", pd.Series(given))
     return table
