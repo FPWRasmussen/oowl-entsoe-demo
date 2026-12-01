@@ -16,6 +16,7 @@ from matplotlib.colors import BoundaryNorm, ListedColormap, to_rgb
 import numpy as np
 import pandas as pd
 import shapely
+from IPython.display import Markdown, display
 import tifffile
 import xarray as xr
 
@@ -205,16 +206,16 @@ def draw_curves(turbines: dict) -> None:
     plt.show()
 
 
-def numbers(farms: dict, given: dict) -> pd.DataFrame:
-    """What ENTSO-E counts per farm. *farms*: name -> (outline, OOWL farm, turbine), *given*: name -> what the user gave.
+def numbers(farms: dict, given: dict) -> None:
+    """Show two tables per case: what the user gave OOWL, and what OOWL worked out (what ENTSO-E counts per farm).
 
-    The first column is what the user gave, the others are what OOWL worked out. One header row, so the table reads the
-    same in Jupyter, Colab and exported Markdown.
+    *farms*: name -> (outline, OOWL farm, turbine), *given*: name -> what the user gave.
     """
-    table = pd.DataFrame.from_dict({name: {"turbines": farm.n_turbines, "turbine": turbine.name,
-                                           "MW": farm.n_turbines * turbine.rated_power / 1e6, "km²": outline.area / 1e6,
-                                           "MW/km²": farm.n_turbines * turbine.rated_power / outline.area,
-                                           "spacing [D]": farm.mean_spacing() / turbine.rotor_diameter}
-                                    for name, (outline, farm, turbine) in farms.items()}, orient="index").round(1)
-    table.insert(0, "you give", pd.Series(given))
-    return table
+    you_give = pd.DataFrame({"you give": pd.Series(given)})
+    works_out = pd.DataFrame.from_dict({name: {"turbines": farm.n_turbines, "turbine": turbine.name,
+                                               "MW": farm.n_turbines * turbine.rated_power / 1e6,
+                                               "km²": outline.area / 1e6,
+                                               "MW/km²": farm.n_turbines * turbine.rated_power / outline.area,
+                                               "spacing [D]": farm.mean_spacing() / turbine.rotor_diameter}
+                                        for name, (outline, farm, turbine) in farms.items()}, orient="index").round(1)
+    display(Markdown("**You give**"), you_give, Markdown("**OOWL works out**"), works_out)
